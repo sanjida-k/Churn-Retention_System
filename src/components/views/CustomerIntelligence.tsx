@@ -30,6 +30,30 @@ export const CustomerIntelligence: React.FC = () => {
   const [contractFilter, setContractFilter] = useState<'All' | ContractType>('All');
   const [selectedSegment, setSelectedSegment] = useState<string>('All');
 
+  // Empty state handling when no dataset is loaded
+  if (!customers || customers.length === 0) {
+    return (
+      <div className="space-y-6 pb-12">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+              Risk Segmentation & Accounts
+            </h1>
+            <p className="text-sm text-slate-500 mt-1">
+              Micro-segmentation, subscriber filtering, and customer cohort classification.
+            </p>
+          </div>
+        </div>
+
+        <EmptyState
+          title="No Telecom Dataset Loaded"
+          description="Upload a telecom customer dataset from the Telecom Data Center to generate churn explanations, SHAP feature importance, and business insights."
+          buttonText="Go to Telecom Data Center"
+        />
+      </div>
+    );
+  }
+
   // Customer Segments Aggregation
   const segments = useMemo(() => {
     const map: Record<string, { count: number; highRisk: number; avgCharges: number; totalMRR: number }> = {};
@@ -81,7 +105,7 @@ export const CustomerIntelligence: React.FC = () => {
   }, [customers, searchQuery, riskFilter, contractFilter, selectedSegment]);
 
   // Empty state handling
-  if (customers.length === 0) {
+  if (!customers || customers.length === 0) {
     return (
       <div className="space-y-6 pb-12">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -96,8 +120,8 @@ export const CustomerIntelligence: React.FC = () => {
         </div>
 
         <EmptyState
-          title="No risk segments available."
-          description="Upload and score a telecom dataset first."
+          title="No Telecom Dataset Loaded"
+          description="Upload a telecom customer dataset from the Telecom Data Center to generate churn explanations, SHAP feature importance, and business insights."
           buttonText="Go to Telecom Data Center"
         />
       </div>

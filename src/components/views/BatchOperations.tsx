@@ -42,8 +42,8 @@ export const BatchOperations: React.FC = () => {
         </div>
 
         <EmptyState
-          title="No dataset loaded for batch scoring."
-          description="Upload a telecom dataset to run predictions."
+          title="No Telecom Dataset Loaded"
+          description="Upload a telecom customer dataset from the Telecom Data Center to generate churn explanations, SHAP feature importance, and business insights."
           buttonText="Go to Telecom Data Center"
         />
       </div>
@@ -157,7 +157,7 @@ export const BatchOperations: React.FC = () => {
             className="flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-slate-800 transition-colors disabled:opacity-50 cursor-pointer"
           >
             <Play className="h-3.5 w-3.5 fill-white" />
-            <span>{isProcessing ? 'Scoring Cohort...' : 'Score Active Cohort'}</span>
+            <span>{isProcessing ? 'Scoring Customers...' : 'Score Active Customers'}</span>
           </button>
           <button
             onClick={() => exportToCSV(filteredBatch, 'batch_churn_predictions_export.csv')}

@@ -355,14 +355,22 @@ export function profileDataset(data: any[]): DatasetProfile {
       missingCellsPct: 0,
       duplicateRows: 0,
       churnRatePct: 0,
+      hasTargetColumn: false,
       fields: [],
       healthScore: 100,
     };
   }
 
-  const columns = Object.keys(data[0]);
+  // Filter out internal frontend-only objects like shapContributions or recommendedAction
+  const INTERNAL_KEYS = new Set(['shapContributions', 'recommendedAction']);
+  const columns = Object.keys(data[0]).filter(k => !INTERNAL_KEYS.has(k));
   let totalMissing = 0;
   const fields: SchemaField[] = [];
+
+  const hasTargetColumn = columns.some(col => {
+    const cl = col.toLowerCase();
+    return cl === 'churn' || cl === 'churned' || cl === 'churnstatus' || cl === 'churn_status';
+  });
 
   columns.forEach((col) => {
     let missingCount = 0;
@@ -441,6 +449,7 @@ export function profileDataset(data: any[]): DatasetProfile {
     missingCellsPct,
     duplicateRows: 0,
     churnRatePct,
+    hasTargetColumn,
     fields,
     healthScore,
   };

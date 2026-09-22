@@ -449,8 +449,12 @@ export const DataCenter: React.FC = () => {
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-slate-500">Target Churn Balance:</span>
-                <span className="font-semibold text-slate-800 font-mono">
-                  {customers.length > 0 ? `${datasetProfile.churnRatePct}% Churn` : 'N/A'}
+                <span className="font-semibold text-slate-800 font-mono text-right">
+                  {customers.length > 0 ? (
+                    datasetProfile.hasTargetColumn 
+                      ? `${datasetProfile.churnRatePct}% Churn (Historical Benchmark)` 
+                      : `Live Unlabeled Inference (${datasetProfile.churnRatePct}% Scored)`
+                  ) : 'N/A'}
                 </span>
               </div>
             </div>

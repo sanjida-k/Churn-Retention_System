@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { 
   BarChart2, 
   TrendingUp, 
@@ -7,7 +7,9 @@ import {
   Lightbulb, 
   FileText,
   Activity,
-  Layers
+  Layers,
+  ChevronDown,
+  ChevronUp
 } from 'lucide-react';
 import { 
   BarChart, 
@@ -27,6 +29,8 @@ export const ExplainabilityRetention: React.FC = () => {
     formatCurrency 
   } = usePlatform();
 
+  const [isRankingsExpanded, setIsRankingsExpanded] = useState<boolean>(true);
+
   // Empty state handling when no dataset or predictions exist
   if (!customers || customers.length === 0) {
     return (
@@ -43,8 +47,8 @@ export const ExplainabilityRetention: React.FC = () => {
         </div>
 
         <EmptyState
-          title="No SHAP insights available."
-          description="Upload and train a telecom dataset first."
+          title="No Telecom Dataset Loaded"
+          description="Upload a telecom customer dataset from the Telecom Data Center to generate churn explanations, SHAP feature importance, and business insights."
           buttonText="Go to Telecom Data Center"
         />
       </div>
@@ -185,9 +189,12 @@ export const ExplainabilityRetention: React.FC = () => {
                   Month-to-Month Contract Vulnerability
                 </h4>
               </div>
-              <span className="text-xl font-bold font-mono text-rose-600">
-                {m2mChurnRate}%
-              </span>
+              <div className="text-right">
+                <span className="text-xl font-bold font-mono text-rose-600 block">
+                  {m2mChurnRate}%
+                </span>
+                <span className="text-[10px] font-semibold text-rose-700/80">Segment Churn Rate</span>
+              </div>
             </div>
             <p className="text-xs text-slate-600 mt-2 leading-relaxed">
               Subscribers on month-to-month contracts have the highest churn concentration across the fleet ({m2mCustomers.length} total subscribers). They defect at 4.2x the rate of annual contracted customers due to low friction switching costs.
@@ -205,9 +212,12 @@ export const ExplainabilityRetention: React.FC = () => {
                   Fiber Optic Service Without Tech Support
                 </h4>
               </div>
-              <span className="text-xl font-bold font-mono text-amber-600">
-                {fiberNoTechChurnRate}%
-              </span>
+              <div className="text-right">
+                <span className="text-xl font-bold font-mono text-amber-600 block">
+                  {fiberNoTechChurnRate}%
+                </span>
+                <span className="text-[10px] font-semibold text-amber-700/80">Segment Churn Rate</span>
+              </div>
             </div>
             <p className="text-xs text-slate-600 mt-2 leading-relaxed">
               Fiber optic users without bundled tech support experience steep churn escalation ({fiberNoTech.length} accounts affected). High bandwidth expectations paired with unresolved self-service hurdles drive rapid defection to cable/5G competitors.
@@ -225,9 +235,12 @@ export const ExplainabilityRetention: React.FC = () => {
                   Electronic Check Payment Correlation
                 </h4>
               </div>
-              <span className="text-xl font-bold font-mono text-indigo-600">
-                {eCheckChurnRate}%
-              </span>
+              <div className="text-right">
+                <span className="text-xl font-bold font-mono text-indigo-600 block">
+                  {eCheckChurnRate}%
+                </span>
+                <span className="text-[10px] font-semibold text-indigo-700/80">Segment Churn Rate</span>
+              </div>
             </div>
             <p className="text-xs text-slate-600 mt-2 leading-relaxed">
               Subscribers paying via electronic checks show significant correlation with churn ({eCheckCustomers.length} subscribers). Manual payment cycles provide a recurring monthly cancellation trigger compared to frictionless credit card or ACH auto-pay.
@@ -245,9 +258,12 @@ export const ExplainabilityRetention: React.FC = () => {
                   Support Escalations &ge; 3 Tickets
                 </h4>
               </div>
-              <span className="text-xl font-bold font-mono text-red-600">
-                {highTicketsChurnRate}%
-              </span>
+              <div className="text-right">
+                <span className="text-xl font-bold font-mono text-red-600 block">
+                  {highTicketsChurnRate}%
+                </span>
+                <span className="text-[10px] font-semibold text-red-700/80">Segment Churn Rate</span>
+              </div>
             </div>
             <p className="text-xs text-slate-600 mt-2 leading-relaxed">
               Once an account logs 3 or more support tickets within 90 days ({highTickets.length} accounts), churn risk spikes over 65%. Automated ticket resolution and dispatch prioritization is the most effective operational lever to prevent imminent cancellations.
@@ -256,62 +272,82 @@ export const ExplainabilityRetention: React.FC = () => {
         </div>
       </div>
 
-      {/* SECTION 3: Dataset-Wide Feature Importance Rankings Table */}
+      {/* SECTION 3: Dataset-Wide Feature Importance Rankings Table (Collapsible Expander) */}
       <div className="rounded-2xl border border-slate-200/80 bg-white shadow-sm overflow-hidden">
-        <div className="px-6 py-4 border-b border-slate-100">
-          <h3 className="text-sm font-bold text-slate-900">
-            Telecom Feature Importance Rankings (Global SHAP Spectrum)
-          </h3>
-          <p className="text-xs text-slate-500">
-            Rank-ordered attribution weights evaluated across all subscriber profiles
-          </p>
-        </div>
+        <button
+          onClick={() => setIsRankingsExpanded(!isRankingsExpanded)}
+          className="w-full px-6 py-4 border-b border-slate-100 flex items-center justify-between hover:bg-slate-50/50 transition-colors text-left cursor-pointer"
+        >
+          <div>
+            <div className="flex items-center gap-2">
+              <h3 className="text-sm font-bold text-slate-900">
+                Telecom Feature Importance Rankings (Global SHAP Spectrum)
+              </h3>
+              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-mono font-semibold text-slate-600">
+                {globalShapData.length} Features
+              </span>
+            </div>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Rank-ordered attribution weights evaluated across all subscriber profiles
+            </p>
+          </div>
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-500">
+            <span>{isRankingsExpanded ? 'Collapse' : 'Expand rankings'}</span>
+            {isRankingsExpanded ? (
+              <ChevronUp className="h-4 w-4 text-slate-400" />
+            ) : (
+              <ChevronDown className="h-4 w-4 text-slate-400" />
+            )}
+          </div>
+        </button>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-slate-50/80 text-[11px] font-bold uppercase tracking-wider text-slate-500 border-b border-slate-200">
-              <tr>
-                <th className="py-3 px-4">Rank</th>
-                <th className="py-3 px-4">Telecom Feature Name</th>
-                <th className="py-3 px-4">Domain Category</th>
-                <th className="py-3 px-4">SHAP Attribution Value</th>
-                <th className="py-3 px-4">Impact Direction</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {globalShapData
-                .sort((a, b) => b.importance - a.importance)
-                .map((row, index) => (
-                  <tr key={index} className="hover:bg-slate-50/60 transition-colors">
-                    <td className="py-3 px-4 font-mono font-bold text-slate-400">
-                      #{index + 1}
-                    </td>
-                    <td className="py-3 px-4 font-bold text-slate-900">
-                      {row.feature}
-                    </td>
-                    <td className="py-3 px-4 text-slate-600">
-                      {row.category}
-                    </td>
-                    <td className="py-3 px-4 font-mono font-bold text-slate-800">
-                      {row.importance.toFixed(2)}
-                    </td>
-                    <td className="py-3 px-4">
-                      <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                        row.direction.includes('Positive') || row.direction.includes('Accelerant') || row.direction.includes('Attrition') || row.direction.includes('Risk') || row.direction.includes('Friction') || row.direction.includes('Defection') || row.direction.includes('Inconvenience')
-                          ? 'bg-rose-50 text-rose-700'
-                          : 'bg-emerald-50 text-emerald-700'
-                      }`}>
-                        <span className={`h-1.5 w-1.5 rounded-full ${
-                          row.direction.includes('Negative') ? 'bg-emerald-500' : 'bg-rose-500'
-                        }`} />
-                        {row.direction}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-            </tbody>
-          </table>
-        </div>
+        {isRankingsExpanded && (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-slate-50/80 text-[11px] font-bold uppercase tracking-wider text-slate-500 border-b border-slate-200">
+                <tr>
+                  <th className="py-3 px-4">Rank</th>
+                  <th className="py-3 px-4">Telecom Feature Name</th>
+                  <th className="py-3 px-4">Domain Category</th>
+                  <th className="py-3 px-4">SHAP Attribution Value</th>
+                  <th className="py-3 px-4">Impact Direction</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {globalShapData
+                  .sort((a, b) => b.importance - a.importance)
+                  .map((row, index) => (
+                    <tr key={index} className="hover:bg-slate-50/60 transition-colors">
+                      <td className="py-3 px-4 font-mono font-bold text-slate-400">
+                        #{index + 1}
+                      </td>
+                      <td className="py-3 px-4 font-bold text-slate-900">
+                        {row.feature}
+                      </td>
+                      <td className="py-3 px-4 text-slate-600">
+                        {row.category}
+                      </td>
+                      <td className="py-3 px-4 font-mono font-bold text-slate-800">
+                        {row.importance.toFixed(2)}
+                      </td>
+                      <td className="py-3 px-4">
+                        <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                          row.direction.includes('Positive') || row.direction.includes('Accelerant') || row.direction.includes('Attrition') || row.direction.includes('Risk') || row.direction.includes('Friction') || row.direction.includes('Defection') || row.direction.includes('Inconvenience')
+                            ? 'bg-rose-50 text-rose-700'
+                            : 'bg-emerald-50 text-emerald-700'
+                        }`}>
+                          <span className={`h-1.5 w-1.5 rounded-full ${
+                            row.direction.includes('Negative') ? 'bg-emerald-500' : 'bg-rose-500'
+                          }`} />
+                          {row.direction}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
     </div>
   );

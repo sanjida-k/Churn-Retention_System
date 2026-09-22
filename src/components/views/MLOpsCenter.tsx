@@ -30,10 +30,35 @@ import {
 } from 'recharts';
 import { MODEL_BENCHMARKS, FEATURE_DRIFTS, MLFLOW_RUNS } from '../../data/telecomData';
 import { usePlatform } from '../../context/PlatformContext';
+import { EmptyState } from '../common/EmptyState';
 
 export const MLOpsCenter: React.FC = () => {
-  const { formatCurrencyText } = usePlatform();
+  const { formatCurrencyText, customers } = usePlatform();
   const [retrainingStatus, setRetrainingStatus] = useState<string | null>(null);
+
+  // Empty state protection
+  if (!customers || customers.length === 0) {
+    return (
+      <div className="space-y-6 pb-12">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+              MLOps & Governance Center
+            </h1>
+            <p className="text-sm text-slate-500 mt-1">
+              Production model telemetry, drift monitoring, latency benchmarks, and lifecycle tracking.
+            </p>
+          </div>
+        </div>
+
+        <EmptyState
+          title="No Telecom Dataset Loaded"
+          description="Upload a telecom customer dataset from the Telecom Data Center to generate churn explanations, SHAP feature importance, and business insights."
+          buttonText="Go to Telecom Data Center"
+        />
+      </div>
+    );
+  }
 
   const triggerRetraining = () => {
     setRetrainingStatus('Initiating automated ML pipeline re-training job on Cloud Run / Vertex AI...');
@@ -62,6 +87,9 @@ export const MLOpsCenter: React.FC = () => {
     latency: m.latencyMs,
   }));
 
+  const maxFeaturePsi = Math.max(...FEATURE_DRIFTS.map(d => d.psi));
+  const hasCriticalDrift = maxFeaturePsi > 0.20;
+
   return (
     <div className="space-y-6 pb-12">
       {/* Header - Subtitle banner removed */}
@@ -84,10 +112,20 @@ export const MLOpsCenter: React.FC = () => {
 
           <button
             onClick={triggerRetraining}
-            className="flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-indigo-700 transition-colors cursor-pointer"
+            className={`flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold text-white shadow-sm transition-all cursor-pointer ${
+              hasCriticalDrift
+                ? 'bg-rose-600 hover:bg-rose-700 ring-2 ring-rose-400/40 shadow-rose-500/20'
+                : 'bg-indigo-600 hover:bg-indigo-700'
+            }`}
+            title={hasCriticalDrift ? `Critical feature drift detected (Max PSI: ${maxFeaturePsi}) - Retraining recommended` : 'Retrain Active Pipeline'}
           >
             <RefreshCw className="h-3.5 w-3.5" />
             <span>Retrain Active Pipeline</span>
+            {hasCriticalDrift && (
+              <span className="ml-1 rounded-full bg-white/20 px-1.5 py-0.5 text-[10px] font-bold text-white border border-white/30">
+                PSI &gt; 0.20
+              </span>
+            )}
           </button>
         </div>
       </div>
@@ -328,7 +366,7 @@ export const MLOpsCenter: React.FC = () => {
               <tr>
                 <th className="py-3 px-4">Feature Vector</th>
                 <th className="py-3 px-4">Baseline Distribution</th>
-                <th className="py-3 px-4">Current Cohort Distribution</th>
+                <th className="py-3 px-4">Active Customer Distribution</th>
                 <th className="py-3 px-4">PSI Score</th>
                 <th className="py-3 px-4">Stability Assessment</th>
                 <th className="py-3 px-4 text-right">Action Required</th>

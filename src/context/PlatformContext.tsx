@@ -211,11 +211,48 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [riskFilter, setRiskFilter] = useState<'All' | RiskLevel>('All');
   const [contractFilter, setContractFilter] = useState<'All' | ContractType>('All');
+  const [rawDatasetRows, setRawDatasetRows] = useState<any[] | null>(() => {
+    try {
+      const saved = localStorage.getItem('churnguard_raw_dataset_v2');
+      if (saved) return JSON.parse(saved);
+    } catch {}
+    return null;
+  });
 
-  // Compute dataset profile once or whenever customers array changes
+  // Compute dataset profile dynamically based on active dataset columns
   const datasetProfile = useMemo(() => {
-    return profileDataset(customers);
-  }, [customers]);
+    if (rawDatasetRows && rawDatasetRows.length > 0) {
+      return profileDataset(rawDatasetRows);
+    }
+    if (customers.length === 0) {
+      return profileDataset([]);
+    }
+    // Canonical telecom benchmark dataset schema (21 standard features)
+    const canonicalRows = customers.slice(0, 300).map(c => ({
+      customerID: c.id,
+      gender: c.gender,
+      SeniorCitizen: c.seniorCitizen ? 1 : 0,
+      Partner: c.partner ? 'Yes' : 'No',
+      Dependents: c.dependents ? 'Yes' : 'No',
+      tenure: c.tenureMonths,
+      PhoneService: c.phoneService ? 'Yes' : 'No',
+      MultipleLines: c.multipleLines ? 'Yes' : 'No',
+      InternetService: c.internetService,
+      OnlineSecurity: c.onlineSecurity ? 'Yes' : 'No',
+      OnlineBackup: c.onlineBackup ? 'Yes' : 'No',
+      DeviceProtection: c.deviceProtection ? 'Yes' : 'No',
+      TechSupport: c.techSupport ? 'Yes' : 'No',
+      StreamingTV: c.streamingTV ? 'Yes' : 'No',
+      StreamingMovies: c.streamingMovies ? 'Yes' : 'No',
+      Contract: c.contract,
+      PaperlessBilling: c.paperlessBilling ? 'Yes' : 'No',
+      PaymentMethod: c.paymentMethod,
+      MonthlyCharges: c.monthlyCharges,
+      TotalCharges: c.totalCharges,
+      Churn: c.churnProbability > 0.70 ? 'Yes' : 'No',
+    }));
+    return profileDataset(canonicalRows);
+  }, [rawDatasetRows, customers]);
 
   // Persist customer state to keep everything persistent without re-upload
   useEffect(() => {
@@ -424,14 +461,18 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         totalRecords: cleanList.length,
         totalFeatures: colsCount,
         uploadTimestamp: formattedTimestamp,
-        schemaStatus: 'Inferred & Mapped (100% Validated)',
+        schemaStatus: validation.hasTargetColumn 
+          ? 'Historical Benchmark (Target Balance Verified)' 
+          : 'Live Unlabeled Inference (Model Scored)',
         fileSizeBytes: fileSizeBytes ? formatBytes(fileSizeBytes) : undefined,
         isCustomUpload: true,
       };
 
+      setRawDatasetRows(newRecords);
       setDatasetUploadInfo(uploadInfo);
       try {
         localStorage.setItem('churnguard_dataset_upload_info_v2', JSON.stringify(uploadInfo));
+        localStorage.setItem('churnguard_raw_dataset_v2', JSON.stringify(newRecords.slice(0, 500)));
       } catch (e) {
         console.error('Failed to persist dataset upload info', e);
       }
@@ -445,10 +486,12 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       localStorage.removeItem('churnguard_customers_v2');
       localStorage.removeItem('churnguard_customers_v1');
       localStorage.removeItem('churnguard_dataset_upload_info_v2');
+      localStorage.removeItem('churnguard_raw_dataset_v2');
     } catch {}
     const defaultClean = deduplicateCustomers(INITIAL_TELECOM_CUSTOMERS);
     setCustomers(defaultClean);
     setSelectedCustomerId(defaultClean[0].id);
+    setRawDatasetRows(null);
 
     const now = new Date();
     const formattedTimestamp = now.toLocaleDateString('en-US', {
@@ -479,11 +522,13 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const clearDataset = () => {
     setCustomers([]);
+    setRawDatasetRows(null);
     setDatasetUploadInfo(null);
     try {
       localStorage.removeItem('churnguard_customers_v2');
       localStorage.removeItem('churnguard_customers_v1');
       localStorage.removeItem('churnguard_dataset_upload_info_v2');
+      localStorage.removeItem('churnguard_raw_dataset_v2');
     } catch {}
   };
 

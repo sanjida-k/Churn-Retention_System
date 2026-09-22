@@ -79,6 +79,7 @@ export interface DatasetProfile {
   missingCellsPct: number;
   duplicateRows: number;
   churnRatePct: number;
+  hasTargetColumn: boolean;
   fields: SchemaField[];
   healthScore: number; // 0-100
 }

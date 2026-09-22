@@ -7,6 +7,7 @@ export interface TelecomValidationResult {
   isValid: boolean;
   matchedAttributes: string[];
   missingAttributes: string[];
+  hasTargetColumn: boolean;
   errorTitle?: string;
   errorMessage?: string;
 }
@@ -59,10 +60,11 @@ export function validateTelecomDataset(headers: string[]): TelecomValidationResu
     return {
       isValid: false,
       matchedAttributes: [],
-      missingAttributes: Object.keys(TELECOM_COLUMN_MAP),
+      missingAttributes: Object.keys(TELECOM_COLUMN_MAP).filter(k => k !== 'Churn'),
+      hasTargetColumn: false,
       errorTitle: 'Invalid Telecom Dataset Detected.',
       errorMessage:
-        'Please upload a valid telecom customer churn dataset containing telecom subscriber attributes such as tenure, contract type, monthly charges, internet service, payment method, and churn status.',
+        'Please upload a valid telecom customer dataset containing subscriber attributes such as tenure, contract type, monthly charges, internet service, or payment method (churn status is optional for live unlabeled inference).',
     };
   }
 
@@ -83,22 +85,29 @@ export function validateTelecomDataset(headers: string[]): TelecomValidationResu
     }
   }
 
+  const hasTargetColumn = TELECOM_COLUMN_MAP.Churn.some(alias => 
+    normalizedHeaders.includes(alias) || 
+    normalizedHeaders.some(h => h.includes(alias))
+  );
+
   // Count strong telecom indicators
   const strongIndicatorCount = STRONG_TELECOM_INDICATORS.filter(indicator =>
     normalizedHeaders.some(h => h.includes(indicator))
   ).length;
 
-  // A dataset is valid if it has at least 3 strong telecom indicators AND at least 4 overall matched telecom attributes
-  const isValidTelecom = strongIndicatorCount >= 3 && matchedAttributes.length >= 4;
+  // A dataset is valid if it has at least 3 strong telecom indicators AND at least 3 overall matched telecom attributes
+  // Churn is strictly optional (if absent, it is treated as live unlabeled inference data)
+  const isValidTelecom = strongIndicatorCount >= 3 && matchedAttributes.length >= 3;
 
   if (!isValidTelecom) {
     return {
       isValid: false,
       matchedAttributes,
       missingAttributes,
+      hasTargetColumn,
       errorTitle: 'Invalid Telecom Dataset Detected.',
       errorMessage:
-        'Please upload a valid telecom customer churn dataset containing telecom subscriber attributes such as tenure, contract type, monthly charges, internet service, payment method, and churn status.',
+        'Please upload a valid telecom customer dataset containing subscriber attributes such as tenure, contract type, monthly charges, internet service, or payment method (churn status is optional for live unlabeled inference).',
     };
   }
 
@@ -106,5 +115,6 @@ export function validateTelecomDataset(headers: string[]): TelecomValidationResu
     isValid: true,
     matchedAttributes,
     missingAttributes,
+    hasTargetColumn,
   };
 }

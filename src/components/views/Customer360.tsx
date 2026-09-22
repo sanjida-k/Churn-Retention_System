@@ -67,8 +67,8 @@ export const Customer360: React.FC = () => {
           </div>
         </div>
         <EmptyState
-          title="No subscriber selected."
-          description="Select a subscriber from Risk Segmentation or upload a telecom dataset."
+          title="No Telecom Dataset Loaded"
+          description="Upload a telecom customer dataset from the Telecom Data Center to generate churn explanations, SHAP feature importance, and business insights."
           buttonText="Go to Telecom Data Center"
         />
       </div>
@@ -89,10 +89,12 @@ export const Customer360: React.FC = () => {
           </div>
         </div>
         <EmptyState
-          title="No subscriber selected."
-          description="Select a subscriber from Risk Segmentation or choose from the dropdown."
+          title="No Subscriber Selected"
+          description="Select a subscriber from Risk Segmentation or choose from the dropdown to view telemetry and SHAP explanations."
           buttonText="Go to Risk Segmentation"
           onAction={() => setActiveTab('customer-intelligence')}
+          showRequiredAttributes={false}
+          showTechnicalStatus={false}
         />
       </div>
     );
@@ -110,7 +112,7 @@ export const Customer360: React.FC = () => {
   const probDeltaPct = Number((whatIfResult.deltaProbability * 100).toFixed(1));
   const isReduced = probDeltaPct < 0;
 
-  // Timeline & Activity events derived from subscriber telemetry
+  // Timeline & Activity events derived from subscriber telemetry (Capped to top 3 chronological events)
   const timelineEvents = [
     {
       date: '3 days ago',
@@ -138,13 +140,6 @@ export const Customer360: React.FC = () => {
         ? 'Eligible for 12-month lock promotional incentive with bill credit.'
         : 'Term agreement active and protecting customer longevity.',
       type: 'neutral'
-    },
-    {
-      date: `${selectedCustomer.tenureMonths} mos ago`,
-      icon: Calendar,
-      title: `Initial subscription onboarded (${selectedCustomer.internetService})`,
-      detail: `Cumulative lifetime value generated: ${formatCurrency(selectedCustomer.clv)} over ${selectedCustomer.tenureMonths} active months.`,
-      type: 'success'
     }
   ];
 
@@ -398,7 +393,7 @@ export const Customer360: React.FC = () => {
               Top Contributing Features for this Customer (SHAP Explanations)
             </h3>
             <p className="text-xs text-slate-500 mt-0.5">
-              Exact feature contribution forces pushing toward (+ Red) or protecting against (- Green) churn for {selectedCustomer.name}
+              Exact feature contribution forces increasing risk or protecting against churn for {selectedCustomer.name}
             </p>
           </div>
           <div className="flex items-center gap-4 text-xs">
@@ -414,31 +409,39 @@ export const Customer360: React.FC = () => {
         </div>
 
         {/* SHAP Horizontal Contribution Bars */}
-        <div className="h-64 w-full mt-2">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart
-              data={shapChartData}
-              layout="vertical"
-              margin={{ top: 5, right: 30, left: 100, bottom: 5 }}
-            >
-              <XAxis type="number" stroke="#64748b" fontSize={11} domain={[-1.2, 1.2]} />
-              <YAxis dataKey="name" type="category" stroke="#334155" fontSize={11} tickLine={false} width={180} />
-              <Tooltip 
-                contentStyle={{ backgroundColor: '#0f172a', borderRadius: '8px', color: '#fff', fontSize: '12px', border: 'none' }}
-                formatter={(value: number, name: string, item: any) => [
-                  `${value > 0 ? '+' : ''}${value} impact (${item.payload.description})`,
-                  'SHAP Contribution'
-                ]}
-              />
-              <ReferenceLine x={0} stroke="#94a3b8" />
-              <Bar dataKey="impact" radius={[0, 4, 4, 0]}>
-                {shapChartData.map((entry, index) => (
-                  <Cell key={`cell-${index}`} fill={entry.color} />
-                ))}
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
+        {(!shapChartData || shapChartData.length === 0) ? (
+          <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/60 p-8 text-center my-2">
+            <p className="text-xs text-slate-500">
+              No SHAP feature values calculated for this subscriber. Ensure ML inference pipeline is executed.
+            </p>
+          </div>
+        ) : (
+          <div className="h-64 w-full mt-2">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart
+                data={shapChartData}
+                layout="vertical"
+                margin={{ top: 5, right: 30, left: 100, bottom: 5 }}
+              >
+                <XAxis type="number" stroke="#64748b" fontSize={11} domain={[-1.2, 1.2]} />
+                <YAxis dataKey="name" type="category" stroke="#334155" fontSize={11} tickLine={false} width={180} />
+                <Tooltip 
+                  contentStyle={{ backgroundColor: '#0f172a', borderRadius: '8px', color: '#fff', fontSize: '12px', border: 'none' }}
+                  formatter={(value: number, name: string, item: any) => [
+                    `${value > 0 ? '+' : ''}${value} impact (${item.payload.description})`,
+                    'SHAP Contribution'
+                  ]}
+                />
+                <ReferenceLine x={0} stroke="#94a3b8" />
+                <Bar dataKey="impact" radius={[0, 4, 4, 0]}>
+                  {shapChartData.map((entry, index) => (
+                    <Cell key={`cell-${index}`} fill={entry.color} />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        )}
       </div>
 
       {/* Customer Timeline & Telemetry Activity Feed */}
@@ -477,15 +480,15 @@ export const Customer360: React.FC = () => {
       </div>
 
       {/* WHAT-IF SIMULATION PANEL (Interactive) */}
-      <div className="rounded-2xl border-2 border-indigo-200 bg-gradient-to-b from-indigo-50/40 via-white to-white p-6 shadow-sm">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-indigo-100 pb-4">
+      <div className="rounded-2xl border-2 border-indigo-200 bg-gradient-to-b from-indigo-50/40 via-white to-white p-5 shadow-sm">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-indigo-100 pb-3">
           <div className="flex items-center gap-3">
-            <div className="rounded-xl bg-indigo-600 p-2.5 text-white shadow-xs">
-              <Sliders className="h-5 w-5" />
+            <div className="rounded-xl bg-indigo-600 p-2 text-white shadow-xs">
+              <Sliders className="h-4.5 w-4.5" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="text-base font-bold text-slate-900">What-If Churn Risk Simulation</h3>
+                <h3 className="text-sm font-bold text-slate-900">What-If Churn Risk Simulation</h3>
                 <span className="rounded-full bg-indigo-100 px-2 py-0.5 text-[10px] font-bold text-indigo-700">
                   Instant Recalculation
                 </span>
@@ -505,15 +508,15 @@ export const Customer360: React.FC = () => {
           </button>
         </div>
 
-        <div className="mt-6 grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div className="mt-4 grid grid-cols-1 lg:grid-cols-3 gap-5">
           {/* Controls Column 1: Contract & Tenure */}
-          <div className="space-y-5">
+          <div className="space-y-3.5">
             <div>
               <label className="text-xs font-bold text-slate-800 flex items-center justify-between">
                 <span>Contract Type</span>
                 <span className="text-xs font-semibold text-indigo-600">{whatIfParams.contract}</span>
               </label>
-              <div className="grid grid-cols-3 gap-1.5 mt-2">
+              <div className="grid grid-cols-3 gap-1.5 mt-1.5">
                 {(['Month-to-month', 'One year', 'Two year'] as ContractType[]).map((c) => (
                   <button
                     key={c}
@@ -573,13 +576,13 @@ export const Customer360: React.FC = () => {
           </div>
 
           {/* Controls Column 2: Payment Method & Service Add-ons */}
-          <div className="space-y-5">
+          <div className="space-y-3.5">
             <div>
-              <label className="text-xs font-bold text-slate-800 block mb-1.5">Payment Method</label>
+              <label className="text-xs font-bold text-slate-800 block mb-1">Payment Method</label>
               <select
                 value={whatIfParams.paymentMethod}
                 onChange={(e) => updateWhatIfParams({ paymentMethod: e.target.value as PaymentMethodType })}
-                className="w-full rounded-xl border border-slate-200 bg-white p-2.5 text-xs font-medium text-slate-800 focus:outline-none focus:ring-1 focus:ring-indigo-500 cursor-pointer"
+                className="w-full rounded-xl border border-slate-200 bg-white p-2 text-xs font-medium text-slate-800 focus:outline-none focus:ring-1 focus:ring-indigo-500 cursor-pointer"
               >
                 <option value="Electronic check">Electronic check (Manual, High Churn Risk)</option>
                 <option value="Mailed check">Mailed check (Paper)</option>
@@ -588,7 +591,7 @@ export const Customer360: React.FC = () => {
               </select>
             </div>
 
-            <div className="space-y-2 pt-1">
+            <div className="space-y-1.5 pt-0.5">
               <label className="text-xs font-bold text-slate-800 block">Service Add-Ons</label>
               
               <div 

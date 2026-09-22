@@ -8,13 +8,12 @@ import {
   HelpCircle, 
   TrendingUp, 
   Cpu, 
-  AlertTriangle,
   ChevronRight
 } from 'lucide-react';
 import { usePlatform, NavigationTab } from '../../context/PlatformContext';
 
 export const Sidebar: React.FC = () => {
-  const { activeTab, setActiveTab, highRiskCount, totalRevenueAtRiskMonthly, formatCurrency } = usePlatform();
+  const { activeTab, setActiveTab, highRiskCount, customers } = usePlatform();
 
   const navItems: { id: NavigationTab; label: string; icon: React.ElementType; badge?: string; badgeColor?: string }[] = [
     {
@@ -31,7 +30,7 @@ export const Sidebar: React.FC = () => {
       id: 'customer-intelligence',
       label: 'Risk Segmentation',
       icon: Users,
-      badge: `${highRiskCount} At Risk`,
+      badge: customers.length > 0 ? `${highRiskCount} At Risk` : undefined,
       badgeColor: 'bg-rose-100 text-rose-700 font-semibold',
     },
     {
@@ -100,23 +99,6 @@ export const Sidebar: React.FC = () => {
             })}
           </nav>
         </div>
-      </div>
-
-      {/* Mini Executive Summary Card at bottom of sidebar */}
-      <div className="rounded-2xl border border-rose-100 bg-gradient-to-br from-rose-50/70 to-amber-50/50 p-3.5">
-        <div className="flex items-center gap-2 text-rose-800 text-xs font-bold mb-1">
-          <AlertTriangle className="h-3.5 w-3.5 text-rose-600" />
-          <span>Active Defection Alert</span>
-        </div>
-        <div className="text-[11px] text-slate-600 leading-relaxed mb-2.5">
-          <strong className="text-slate-900 font-semibold">{highRiskCount} high-risk</strong> accounts identified risking <strong className="text-rose-700 font-bold">{formatCurrency(totalRevenueAtRiskMonthly)}/mo</strong> in recurring revenue.
-        </div>
-        <button
-          onClick={() => setActiveTab('customer-intelligence')}
-          className="w-full rounded-lg bg-rose-600 py-1.5 text-center text-xs font-semibold text-white shadow-sm hover:bg-rose-700 transition-colors"
-        >
-          Review Churn Queue
-        </button>
       </div>
     </aside>
   );

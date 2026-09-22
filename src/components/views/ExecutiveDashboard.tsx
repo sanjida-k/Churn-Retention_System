@@ -41,7 +41,7 @@ export const ExecutiveDashboard: React.FC = () => {
   } = usePlatform();
 
   // Empty state handling when no dataset is present
-  if (customers.length === 0) {
+  if (!customers || customers.length === 0) {
     return (
       <div className="space-y-6 pb-12">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -56,8 +56,8 @@ export const ExecutiveDashboard: React.FC = () => {
         </div>
 
         <EmptyState
-          title="No dataset loaded."
-          description="Upload a telecom dataset in Telecom Data Center to begin analysis."
+          title="No Telecom Dataset Loaded"
+          description="Upload a telecom customer dataset from the Telecom Data Center to generate churn explanations, SHAP feature importance, and business insights."
           buttonText="Go to Telecom Data Center"
         />
       </div>
@@ -112,26 +112,26 @@ export const ExecutiveDashboard: React.FC = () => {
 
       {/* KPI Widgets Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Total Active Subscribers - Light Black / Dark Gray Theme */}
-        <div className="rounded-2xl border border-slate-800 bg-slate-900 p-5 shadow-sm hover:shadow-md transition-shadow text-white">
-          <div className="flex items-center justify-between text-slate-400">
-            <span className="text-xs font-semibold uppercase tracking-wider text-slate-300">
+        {/* Total Active Subscribers - White Background Theme */}
+        <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm hover:shadow-md transition-shadow">
+          <div className="flex items-center justify-between text-slate-500">
+            <span className="text-xs font-semibold uppercase tracking-wider text-slate-600">
               Total Active Subscribers
             </span>
-            <div className="rounded-lg bg-slate-800 p-2 text-slate-300">
+            <div className="rounded-lg bg-slate-100 p-2 text-slate-700">
               <Users className="h-4 w-4" />
             </div>
           </div>
           <div className="mt-3 flex items-baseline gap-2">
-            <span className="text-2xl font-bold tracking-tight text-white">
+            <span className="text-2xl font-bold tracking-tight text-slate-900">
               {totalSubscribers.toLocaleString()}
             </span>
-            <span className="text-xs font-medium text-slate-400">profiles loaded</span>
+            <span className="text-xs font-medium text-slate-500">profiles loaded</span>
           </div>
-          <div className="mt-2 flex items-center gap-1.5 text-xs text-slate-400">
-            <span className="font-semibold text-emerald-400">{activeSubscribers} stable</span>
-            <span className="text-slate-600">•</span>
-            <span className="text-rose-400">{churnedSubscribers} at critical risk</span>
+          <div className="mt-2 flex items-center gap-1.5 text-xs text-slate-500">
+            <span className="font-semibold text-emerald-600">{activeSubscribers} stable</span>
+            <span className="text-slate-300">•</span>
+            <span className="text-rose-600 font-semibold">{churnedSubscribers} at critical risk</span>
           </div>
         </div>
 
@@ -193,7 +193,7 @@ export const ExecutiveDashboard: React.FC = () => {
           <div className="mt-2 flex items-center justify-between text-xs text-slate-500">
             <span>Projected Interventions:</span>
             <span className="inline-flex items-center gap-1 font-semibold text-emerald-700">
-              High / Medium Cohorts
+              High / Medium Risk Segments
             </span>
           </div>
         </div>
